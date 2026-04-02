@@ -1,0 +1,8 @@
+*.xlsx
+*.csv
+*.pdf
+.env
+__pycache__/
+mappings/*.json
+sample_excels/
+uploads/

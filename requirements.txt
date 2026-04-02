@@ -1,0 +1,23 @@
+# MIS Data Extractor - Dependencies
+
+# Web Framework
+fastapi>=0.109.0
+uvicorn>=0.27.0
+
+# Excel Processing
+openpyxl>=3.1.2
+pandas>=2.2.0
+xlrd>=2.0.1
+
+# Data Validation
+pydantic>=2.5.0
+
+# File handling
+python-multipart>=0.0.6
+
+# Utilities
+aiofiles>=23.2.1
+
+# AI Extraction
+google-generativeai>=0.8.0
+python-dotenv>=1.0.0

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIS Data Extractor</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <!-- Company Logo -->
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-view="upload">
+                    <span class="nav-icon">📤</span>
+                    Upload
+                </a>
+                <a href="#" class="nav-item" data-view="results">
+                    <span class="nav-icon">📋</span>
+                    Results
+                </a>
+                <a href="#" class="nav-item" data-view="startups">
+                    <span class="nav-icon">🏢</span>
+                    Startups
+                </a>
+                <a href="#" class="nav-item" data-view="schema">
+                    <span class="nav-icon">⚙️</span>
+                    Field Schema
+                </a>
+            </nav>
+
+            <div class="sidebar-stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="stat-startups">0</span>
+                    <span class="stat-label">Startups</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="stat-mappings">0</span>
+                    <span class="stat-label">Mappings</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="stat-accuracy">-</span>
+                    <span class="stat-label">Accuracy</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <h1 id="page-title">Upload MIS Report</h1>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="refreshStats()">
+                        🔄 Refresh
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Views -->
+            <div class="content-area">
+                <!-- Upload View -->
+                <div id="upload-view" class="view active">
+                    <div class="upload-container">
+                        <div class="upload-zone" id="upload-zone">
+                            <div class="upload-icon">📁</div>
+                            <h3>Drop your MIS Excel file here</h3>
+                            <p>or click to browse</p>
+                            <input type="file" id="file-input" accept=".xlsx,.xls" hidden>
+                        </div>
+
+                        <div class="startup-selector">
+                            <label for="startup-select">Associate with Startup (optional):</label>
+                            <div class="input-group">
+                                <select id="startup-select">
+                                    <option value="">-- Auto-detect or New --</option>
+                                </select>
+                                <input type="text" id="new-startup-name" placeholder="New startup name" class="hidden">
+                            </div>
+                        </div>
+
+                        <div class="ai-config">
+                            <label>Gemini AI Extraction:</label>
+                            <div class="ai-status-row">
+                                <span id="ai-status-badge" class="ai-badge ai-off">AI Off</span>
+                                <div class="ai-key-input">
+                                    <input type="password" id="gemini-api-key" placeholder="Paste Gemini API key"
+                                        autocomplete="off">
+                                    <button class="btn btn-sm" onclick="saveApiKey()">Save Key</button>
+                                </div>
+                            </div>
+                            <small class="ai-hint">Free key from <a href="https://aistudio.google.com/apikey"
+                                    target="_blank">Google AI Studio</a></small>
+                        </div>
+                    </div>
+
+                    <!-- File Analysis Results -->
+                    <div id="analysis-results" class="analysis-results hidden">
+                        <h3>📊 File Analysis</h3>
+                        <div class="analysis-content">
+                            <div class="file-info">
+                                <span class="file-name" id="uploaded-filename">-</span>
+                                <span class="file-id" id="uploaded-file-id">-</span>
+                            </div>
+                            <p class="sheets-hint">Select specific sheets to extract from (optional - leave all
+                                unchecked to scan all sheets):</p>
+                            <div class="sheets-list" id="sheets-list"></div>
+                            <button class="btn btn-primary btn-large" onclick="runExtraction()">
+                                🚀 Extract Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results View -->
+                <div id="results-view" class="view">
+                    <div class="results-header">
+                        <div class="results-summary">
+                            <span id="results-file">-</span>
+                            <span id="results-count">0 fields extracted</span>
+                        </div>
+                        <div class="results-actions">
+                            <button class="btn btn-secondary" onclick="exportData('json')">
+                                📥 Export JSON
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportData('csv')">
+                                📥 Export CSV
+                            </button>
+                            <button class="btn btn-primary" onclick="confirmAllHigh()">
+                                ✅ Confirm All High
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- View Toggle -->
+                    <div class="view-toggle">
+                        <button class="toggle-btn" data-view-mode="month" onclick="switchResultsView('month')">Month
+                            View</button>
+                        <button class="toggle-btn active" data-view-mode="field"
+                            onclick="switchResultsView('field')">Field View</button>
+                    </div>
+
+                    <div class="results-filters">
+                        <button class="filter-btn active" data-filter="all">All</button>
+                        <button class="filter-btn" data-filter="income">Income</button>
+                        <button class="filter-btn" data-filter="profit">Profit</button>
+                        <button class="filter-btn" data-filter="expense">Expense</button>
+                        <button class="filter-btn" data-filter="cashflow">Cash Flow</button>
+                        <button class="filter-btn" data-filter="asset">Assets</button>
+                        <button class="filter-btn" data-filter="liability">Liabilities</button>
+                    </div>
+
+                    <!-- Field View (default) -->
+                    <div id="field-view-content" class="results-table-container">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Field</th>
+                                    <th>Found As</th>
+                                    <th>Location</th>
+                                    <th>Confidence</th>
+                                    <th>Latest Value</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Month View (new) -->
+                    <div id="month-view-content" class="month-view-container hidden">
+                        <div class="month-table-wrapper">
+                            <table class="month-table" id="month-table">
+                                <thead id="month-table-head">
+                                    <!-- Populated dynamically -->
+                                </thead>
+                                <tbody id="month-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Field Detail Modal -->
+                    <div id="field-detail-modal" class="modal hidden">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 id="modal-field-name">-</h3>
+                                <button class="modal-close" onclick="closeModal()">×</button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="field-details">
+                                    <p><strong>Found as:</strong> <span id="modal-label">-</span></p>
+                                    <p><strong>Location:</strong> <span id="modal-location">-</span></p>
+                                    <p><strong>Confidence:</strong> <span id="modal-confidence">-</span></p>
+                                </div>
+                                <h4>Time Series Values</h4>
+                                <div class="values-chart" id="values-chart"></div>
+                                <table class="values-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Period</th>
+                                            <th>Value</th>
+                                            <th>Cell</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="modal-values-tbody"></tbody>
+                                </table>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-success" onclick="confirmField()">
+                                    ✅ Confirm Mapping
+                                </button>
+                                <button class="btn btn-danger" onclick="rejectField()">
+                                    ❌ Wrong - Select Correct
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cell Selector Modal (for correcting mappings) -->
+                <div id="cell-selector-modal" class="modal hidden">
+                    <div class="modal-content cell-selector-content">
+                        <div class="modal-header">
+                            <div>
+                                <h3 id="cell-selector-title">Select Correct Cell</h3>
+                                <p id="cell-selector-subtitle" class="cell-selector-sub">Click on the cell containing
+                                    the correct label for this field</p>
+                            </div>
+                            <button class="modal-close" onclick="closeCellSelector()">×</button>
+                        </div>
+                        <div class="cell-selector-tabs" id="sheet-tabs">
+                            <!-- Sheet tabs populated dynamically -->
+                        </div>
+                        <div class="cell-selector-body">
+                            <div class="spreadsheet-container" id="spreadsheet-container">
+                                <div class="spreadsheet-loading" id="spreadsheet-loading">
+                                    Loading sheet data...
+                                </div>
+                                <table class="spreadsheet-table" id="spreadsheet-table">
+                                    <thead id="spreadsheet-thead"></thead>
+                                    <tbody id="spreadsheet-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="cell-selector-footer">
+                            <div class="cell-selection-info">
+                                <span id="selection-status">No cell selected</span>
+                            </div>
+                            <div class="cell-selector-actions">
+                                <button class="btn btn-primary" id="submit-cell-selection"
+                                    onclick="submitCellSelection()" disabled>
+                                    Use This Cell
+                                </button>
+                                <button class="btn btn-secondary" onclick="closeCellSelector()">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Startups View -->
+                <div id="startups-view" class="view">
+                    <div class="startups-grid" id="startups-grid">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Schema View -->
+                <div id="schema-view" class="view">
+                    <div class="schema-categories" id="schema-categories">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
